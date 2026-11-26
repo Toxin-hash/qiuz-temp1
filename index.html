@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DIS | بنك أسئلة المقررات</title>
+  <meta name="description" content="بنك أسئلة تفاعلي للمقررات مع تصحيح فوري وسجل للأخطاء">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    // Apply the saved theme before first paint to avoid a flash.
+    (function () {
+      try {
+        var saved = localStorage.getItem("theme");
+        var dark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+        if (dark) document.documentElement.classList.add("dark");
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar__inner">
+      <button id="homeBtn" class="brand" type="button" aria-label="العودة إلى المقررات">
+        <span class="brand__name">DIS</span>
+        <span class="brand__sub">بنك أسئلة المقررات</span>
+      </button>
+
+      <div id="liveBadge" class="live" hidden>
+        <span class="live__item">أجبت <b id="liveAnswered">0</b>/<b id="liveTotal">0</b></span>
+        <span class="live__item live__item--good">صحيح <b id="liveScore">0</b></span>
+        <span class="live__item" dir="ltr"><b id="liveTime">00:00</b></span>
+      </div>
+
+      <div class="topbar__actions">
+        <button id="coursesNavBtn" class="btn btn--ghost btn--sm" type="button" hidden>المقررات</button>
+        <button id="themeBtn" class="icon-btn" type="button" aria-label="تبديل الوضع الليلي"><span id="themeIcon" aria-hidden="true">🌙</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ===== المقررات ===== -->
+    <section id="screen-courses" class="screen" data-screen>
+      <div class="page-head">
+        <h1>اختر المقرر</h1>
+        <p>تدرّب على بنك الأسئلة مع تصحيح فوري وشرح لكل إجابة، ويُحفظ سجلك تلقائياً على جهازك.</p>
+      </div>
+      <div id="coursesGrid" class="grid"></div>
+    </section>
+
+    <!-- ===== إعداد الاختبار ===== -->
+    <section id="screen-setup" class="screen" data-screen hidden>
+      <button id="setupBackBtn" class="link-btn" type="button">→ كل المقررات</button>
+
+      <div class="card setup">
+        <div class="setup__head">
+          <div id="setupIcon" class="avatar" aria-hidden="true"></div>
+          <div>
+            <h2 id="setupTitle"></h2>
+            <p id="setupDesc" class="muted"></p>
+          </div>
+        </div>
+
+        <div id="resumeAlert" class="alert" hidden>
+          <div>
+            <b>لديك اختبار غير مكتمل.</b>
+            <span class="muted">يمكنك متابعته من حيث توقفت.</span>
+          </div>
+          <div class="row">
+            <button id="resumeBtn" class="btn btn--primary btn--sm" type="button">متابعة</button>
+            <button id="discardBtn" class="btn btn--ghost btn--sm" type="button">تجاهل</button>
+          </div>
+        </div>
+
+        <div class="stats">
+          <div class="stat"><span id="statTotal">0</span><small>إجاباتك المسجلة</small></div>
+          <div class="stat stat--good"><span id="statCorrect">0</span><small>صحيحة</small></div>
+          <div class="stat stat--bad"><span id="statWrong">0</span><small>خاطئة</small></div>
+          <div class="stat"><span id="statBank">0</span><small>في بنك الأخطاء</small></div>
+        </div>
+
+        <fieldset class="field">
+          <legend>عدد الأسئلة</legend>
+          <div class="chips">
+            <label class="chip"><input type="radio" name="mode" value="all" checked><span>الكل</span></label>
+            <label class="chip"><input type="radio" name="mode" value="25"><span>25</span></label>
+            <label class="chip"><input type="radio" name="mode" value="50"><span>50</span></label>
+            <label class="chip"><input type="radio" name="mode" value="100"><span>100</span></label>
+          </div>
+        </fieldset>
+
+        <div class="field">
+          <label class="switch">
+            <input id="optInstant" type="checkbox" checked>
+            <span>إظهار الإجابة الصحيحة والشرح فور الإجابة</span>
+          </label>
+          <label class="switch">
+            <input id="optShuffle" type="checkbox">
+            <span>ترتيب الأسئلة عشوائياً</span>
+          </label>
+        </div>
+
+        <button id="startBtn" class="btn btn--primary btn--lg" type="button">ابدأ الاختبار</button>
+
+        <div class="tools">
+          <button id="wrongBtn" class="btn btn--soft" type="button">بنك الأخطاء</button>
+          <button id="sourcesBtn" class="btn btn--soft" type="button">ملفات المصادر (<span id="sourcesCount">0</span>)</button>
+          <button id="manualBtn" class="btn btn--soft" type="button">تعديل السجل يدوياً</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== الاختبار ===== -->
+    <section id="screen-exam" class="screen" data-screen hidden>
+      <div class="exam">
+        <div class="card exam__main">
+          <div class="exam__meta">
+            <span id="examCourse" class="badge badge--brand"></span>
+            <span id="examQid" class="badge"></span>
+            <span class="exam__counter">سؤال <b id="examIndex">1</b> من <b id="examCount">1</b></span>
+          </div>
+          <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100">
+            <div id="progressBar" class="progress__bar"></div>
+          </div>
+
+          <h2 id="questionText" class="question"></h2>
+          <div id="options" class="options"></div>
+
+          <div id="explain" class="explain" hidden aria-live="polite">
+            <div id="explainTitle" class="explain__title"></div>
+            <p id="explainText"></p>
+          </div>
+
+          <div class="exam__nav">
+            <button id="prevBtn" class="btn btn--ghost" type="button">السابق</button>
+            <button id="resetBtn" class="btn btn--ghost" type="button">إعادة الاختبار</button>
+            <button id="nextBtn" class="btn btn--primary" type="button">التالي</button>
+            <button id="finishBtn" class="btn btn--success" type="button" hidden>إنهاء الاختبار</button>
+          </div>
+        </div>
+
+        <aside class="card exam__side">
+          <h3>خريطة الأسئلة</h3>
+          <div id="palette" class="palette custom-scrollbar"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ===== النتيجة ===== -->
+    <section id="screen-result" class="screen" data-screen hidden>
+      <div class="card result">
+        <h2>نتيجة الاختبار</h2>
+        <div class="stats">
+          <div class="stat stat--good"><span id="resScore">0/0</span><small>الدرجة</small></div>
+          <div class="stat"><span id="resPercent">0%</span><small>النسبة</small></div>
+          <div class="stat"><span id="resAnswered">0</span><small>أسئلة مجاب عنها</small></div>
+        </div>
+        <div class="row row--wrap">
+          <button id="retryBtn" class="btn btn--primary" type="button">اختبار جديد</button>
+          <button id="reviewToggleBtn" class="btn btn--soft" type="button">عرض الأسئلة الخاطئة فقط</button>
+          <button id="resultBackBtn" class="btn btn--ghost" type="button">كل المقررات</button>
+        </div>
+      </div>
+      <div id="review" class="stack"></div>
+    </section>
+
+    <!-- ===== بنك الأخطاء ===== -->
+    <section id="screen-wrong" class="screen" data-screen hidden>
+      <button id="wrongBackBtn" class="link-btn" type="button">→ رجوع</button>
+      <div class="page-head">
+        <h2>بنك الأخطاء</h2>
+        <p id="wrongCourse" class="muted"></p>
+      </div>
+      <div id="wrongList" class="stack"></div>
+    </section>
+
+    <!-- ===== المصادر ===== -->
+    <section id="screen-sources" class="screen" data-screen hidden>
+      <button id="sourcesBackBtn" class="link-btn" type="button">→ رجوع</button>
+      <div class="page-head">
+        <h2>ملفات المصادر</h2>
+        <p id="sourcesCourse" class="muted"></p>
+      </div>
+      <div id="sourcesList" class="stack"></div>
+    </section>
+
+  </main>
+
+  <!-- ===== نافذة التعديل اليدوي ===== -->
+  <div id="modal" class="modal" hidden>
+    <div class="modal__box card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <h3 id="modalTitle">تعديل سجل المقرر يدوياً</h3>
+      <p class="muted">أدخل عدد الأسئلة التي أنهيتها بالترتيب، وأرقام الأسئلة التي أخطأت فيها. سيبدأ الاختبار من أول سؤال لم تجب عنه.</p>
+      <label class="field-label" for="manualTotal">عدد الأسئلة المنجزة</label>
+      <input id="manualTotal" class="input" type="number" min="0" inputmode="numeric">
+      <label class="field-label" for="manualWrong">أرقام الأسئلة الخاطئة (مفصولة بفاصلة)</label>
+      <textarea id="manualWrong" class="input" rows="3" placeholder="مثال: 3, 8, 21"></textarea>
+      <div class="row">
+        <button id="manualSaveBtn" class="btn btn--primary" type="button">حفظ وبدء</button>
+        <button id="manualCancelBtn" class="btn btn--ghost" type="button">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="questions.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
